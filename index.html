@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>로또 6/45 행운 번호 생성기</title>
+    <!-- Tailwind CSS CDN 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Pretendard & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'pop-in': 'popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
+                        'fade-up': 'fadeUp 0.35s ease-out forwards',
+                    },
+                    keyframes: {
+                        popIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.3) translateY(12px)' },
+                            '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+                        },
+                        fadeUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col justify-between antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- 상단 헤더 -->
+    <header class="w-full bg-white/80 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-10">
+        <div class="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-black text-lg shadow-md shadow-indigo-200">
+                    6/45
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">로또 번호 생성기</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">행운의 5게임을 한 번에 추첨해 보세요</p>
+                </div>
+            </div>
+            <span id="timestampBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                준비 완료
+            </span>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-grow w-full max-w-2xl mx-auto px-4 py-6 sm:py-10 flex flex-col justify-center">
+        
+        <!-- 초기 화면 및 상단 컨트롤 카드: 프로그램 사용법 + 생성 버튼 -->
+        <section id="controlCard" class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 transition-all duration-300">
+            <!-- 프로그램 사용법 안내 박스 -->
+            <div class="bg-slate-50/90 rounded-2xl p-5 sm:p-6 border border-slate-200/70 mb-6">
+                <div class="flex items-center gap-2 mb-3.5">
+                    <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-xs">
+                        ?
+                    </span>
+                    <h2 class="text-base sm:text-lg font-extrabold text-slate-800">프로그램 사용법</h2>
+                </div>
+                <ol class="space-y-2.5 text-sm text-slate-600 leading-relaxed">
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                        <span>아래 <strong class="text-slate-800 font-semibold">[로또 번호 생성하기]</strong> 버튼을 누르면 중복 없는 6개 숫자로 구성된 <strong class="text-indigo-600 font-semibold">5게임(A~E)</strong>이 한 번에 추첨됩니다.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                        <span>마음에 드는 번호가 나올 때까지 버튼을 다시 눌러 새로운 번호를 무제한으로 생성할 수 있습니다.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                        <span>생성된 번호 우측의 <strong class="text-slate-800 font-semibold">복사 아이콘</strong>이나 <strong class="text-slate-800 font-semibold">[전체 복사]</strong> 버튼을 눌러 클립보드에 간편하게 저장하세요.</span>
+                    </li>
+                </ol>
+            </div>
+
+            <!-- 액션 버튼 영역 -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+                <!-- 번호 생성 버튼 -->
+                <button id="generateBtn" type="button" onclick="generateAllGames()" 
+                    class="flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl text-base font-extrabold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98] transition-all duration-150 shadow-lg shadow-indigo-500/25">
+                    <svg id="refreshIcon" class="w-5 h-5 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    <span id="generateBtnText">로또 번호 생성하기</span>
+                </button>
+
+                <!-- 전체 복사 버튼 (초기에는 숨김 처리, 번호 생성 후 표시) -->
+                <button id="copyAllBtn" type="button" onclick="copyAllGames()" 
+                    class="hidden sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-4 rounded-2xl text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] transition-all duration-150 border border-slate-200/90">
+                    <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                    </svg>
+                    <span>전체 복사</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 생성 결과 영역 (초기에는 hidden 클래스로 완전히 숨김) -->
+        <section id="resultSection" class="hidden mt-6 space-y-4">
+            <!-- 결과 헤더 및 공 색상 범례 -->
+            <div class="bg-white rounded-2xl px-5 py-3.5 shadow-sm border border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-bold text-slate-800">추첨 결과 (5게임)</span>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                    <div class="flex items-center gap-1">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                        <span>1~10</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span>
+                        <span>11~20</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
+                        <span>21~30</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-500 inline-block"></span>
+                        <span>31~40</span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                        <span>41~45</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 생성된 5게임 리스트 컨테이너 -->
+            <div id="gamesContainer" class="space-y-3" aria-live="polite">
+                <!-- JavaScript를 통해 A~E 게임 카드가 렌더링됩니다 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 하단 푸터 -->
+    <footer class="w-full py-6 text-center text-xs text-slate-400">
+        <p>본 서비스는 무작위 난수 알고리즘을 통해 번호를 생성하며, 당첨을 보장하지 않습니다.</p>
+    </footer>
+
+    <!-- 토스트 알림 메시지 박스 (alert() 대체) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+        <div class="bg-slate-900/95 backdrop-blur-md text-white px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-medium border border-slate-700/60">
+            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toastMessage">복사되었습니다.</span>
+        </div>
+    </div>
+
+    <script>
+        // 현재 생성된 5게임 데이터를 저장할 전역 상태 배열
+        let currentGames = [];
+        const GAME_LABELS = ['A', 'B', 'C', 'D', 'E'];
+        let toastTimeout = null;
+
+        /**
+         * 동행복권 6/45 공식 색상 규칙에 따른 Tailwind 스타일 클래스 반환
+         * 1~10: 노란색, 11~20: 파란색, 21~30: 빨간색, 31~40: 회색, 41~45: 초록색
+         * @param {number} num - 로또 번호 (1~45)
+         * @returns {string} Tailwind 배경, 텍스트, 그림자 클래스
+         */
+        function getBallStyle(num) {
+            if (num <= 10) {
+                return 'bg-gradient-to-br from-amber-300 via-amber-400 to-amber-500 text-amber-950 shadow-amber-500/30 ring-1 ring-amber-400/50';
+            } else if (num <= 20) {
+                return 'bg-gradient-to-br from-sky-400 via-blue-500 to-blue-600 text-white shadow-blue-500/30 ring-1 ring-blue-400/50';
+            } else if (num <= 30) {
+                return 'bg-gradient-to-br from-rose-400 via-rose-500 to-red-600 text-white shadow-rose-500/30 ring-1 ring-rose-400/50';
+            } else if (num <= 40) {
+                return 'bg-gradient-to-br from-slate-400 via-slate-500 to-slate-600 text-white shadow-slate-500/30 ring-1 ring-slate-400/50';
+            } else {
+                return 'bg-gradient-to-br from-emerald-400 via-emerald-500 to-green-600 text-white shadow-emerald-500/30 ring-1 ring-emerald-400/50';
+            }
+        }
+
+        /**
+         * 1~45 중 중복 없는 6개 숫자를 생성하고 오름차순 정렬하여 반환
+         * Fisher-Yates 셔플 알고리즘 활용
+         * @returns {number[]} 정렬된 6개 로또 번호 배열
+         */
+        function createSingleGame() {
+            const pool = Array.from({ length: 45 }, (_, i) => i + 1);
+            for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+            return pool.slice(0, 6).sort((a, b) => a - b);
+        }
+
+        /**
+         * 5게임(A~E) 번호를 새로 생성하고 숨겨진 결과 영역을 표시한 뒤 렌더링
+         */
+        function generateAllGames() {
+            // 버튼 아이콘 회전 효과
+            const refreshIcon = document.getElementById('refreshIcon');
+            if (refreshIcon) {
+                refreshIcon.style.transform = 'rotate(360deg)';
+                setTimeout(() => {
+                    refreshIcon.style.transition = 'none';
+                    refreshIcon.style.transform = 'rotate(0deg)';
+                    requestAnimationFrame(() => {
+                        refreshIcon.style.transition = 'transform 0.5s ease';
+                    });
+                }, 500);
+            }
+
+            // 첫 생성 시 숨겨진 결과 섹션과 전체 복사 버튼을 부드럽게 노출
+            const mainEl = document.querySelector('main');
+            const resultSection = document.getElementById('resultSection');
+            const copyAllBtn = document.getElementById('copyAllBtn');
+            const generateBtnText = document.getElementById('generateBtnText');
+
+            if (resultSection.classList.contains('hidden')) {
+                mainEl.classList.remove('justify-center');
+                resultSection.classList.remove('hidden');
+                resultSection.classList.add('animate-fade-up');
+                copyAllBtn.classList.remove('hidden');
+                generateBtnText.textContent = '새로운 번호 다시 생성';
+            }
+
+            // 5게임 데이터 생성
+            currentGames = GAME_LABELS.map(label => ({
+                label,
+                numbers: createSingleGame()
+            }));
+
+            renderGames();
+            updateTimestamp();
+        }
+
+        /**
+         * 현재 생성 시간을 배지에 업데이트
+         */
+        function updateTimestamp() {
+            const badge = document.getElementById('timestampBadge');
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            badge.textContent = `${hours}:${minutes}:${seconds} 추첨됨`;
+        }
+
+        /**
+         * 생성된 5게임 UI를 컨테이너에 렌더링
+         */
+        function renderGames() {
+            const container = document.getElementById('gamesContainer');
+            container.innerHTML = '';
+
+            currentGames.forEach((game, gameIdx) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl p-4 sm:px-6 sm:py-4 shadow-sm border border-slate-200/70 flex items-center justify-between gap-2 sm:gap-4 opacity-0 animate-fade-up hover:border-indigo-200 transition-colors';
+                card.style.animationDelay = `${gameIdx * 60}ms`;
+
+                // 왼쪽: 게임 라벨 (A~E) 및 자동 뱃지
+                const labelGroup = document.createElement('div');
+                labelGroup.className = 'flex items-center gap-2.5 shrink-0';
+                labelGroup.innerHTML = `
+                    <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center border border-slate-200/80">
+                        ${game.label}
+                    </span>
+                    <span class="text-xs font-medium text-slate-400 hidden sm:inline">자동</span>
+                `;
+
+                // 중앙: 6개의 로또 공
+                const ballsGroup = document.createElement('div');
+                ballsGroup.className = 'flex items-center justify-center gap-1.5 sm:gap-2.5 flex-wrap';
+
+                game.numbers.forEach((num, ballIdx) => {
+                    const ball = document.createElement('div');
+                    const colorClass = getBallStyle(num);
+                    // 공 하나씩 순차적으로 튀어나오는 애니메이션 지연 시간 계산
+                    const delay = (gameIdx * 70) + (ballIdx * 45);
+                    
+                    ball.className = `relative w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center font-extrabold text-sm sm:text-base shadow-md opacity-0 animate-pop-in select-none ${colorClass}`;
+                    ball.style.animationDelay = `${delay}ms`;
+                    
+                    // 공 상단 광택 하이라이트 효과 추가
+                    ball.innerHTML = `
+                        <span class="absolute top-1 left-2 w-2.5 h-1.5 bg-white/40 rounded-full -rotate-12 pointer-events-none"></span>
+                        <span class="relative drop-shadow-sm">${num}</span>
+                    `;
+                    ballsGroup.appendChild(ball);
+                });
+
+                // 오른쪽: 개별 게임 복사 버튼
+                const copyBtn = document.createElement('button');
+                copyBtn.type = 'button';
+                copyBtn.title = `${game.label}게임 번호 복사`;
+                copyBtn.setAttribute('aria-label', `${game.label}게임 번호 복사`);
+                copyBtn.className = 'p-2.5 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 active:scale-90 transition-all shrink-0';
+                copyBtn.innerHTML = `
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                `;
+                copyBtn.onclick = () => copySingleGame(gameIdx);
+
+                card.appendChild(labelGroup);
+                card.appendChild(ballsGroup);
+                card.appendChild(copyBtn);
+                container.appendChild(card);
+            });
+        }
+
+        /**
+         * 클립보드 복사 유틸리티 함수 (iframe 환경을 고려해 execCommand 폴백 포함)
+         * @param {string} text - 복사할 문자열
+         * @param {string} successMsg - 성공 시 토스트 메시지
+         */
+        function copyTextToClipboard(text, successMsg) {
+            try {
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                textArea.style.position = 'fixed';
+                textArea.style.left = '-9999px';
+                textArea.style.top = '0';
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                
+                const successful = document.execCommand('copy');
+                document.body.removeChild(textArea);
+
+                if (successful) {
+                    showToast(successMsg);
+                } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text)
+                        .then(() => showToast(successMsg))
+                        .catch(() => showToast('복사에 실패했습니다. 다시 시도해주세요.'));
+                } else {
+                    showToast('복사에 실패했습니다.');
+                }
+            } catch (err) {
+                showToast('복사 중 오류가 발생했습니다.');
+            }
+        }
+
+        /**
+         * 개별 게임 번호 복사
+         * @param {number} index - 게임 인덱스 (0~4)
+         */
+        function copySingleGame(index) {
+            const game = currentGames[index];
+            if (!game) return;
+            const formattedNumbers = game.numbers.map(n => String(n).padStart(2, '0')).join(', ');
+            const textToCopy = `[로또 6/45 - ${game.label}게임] ${formattedNumbers}`;
+            copyTextToClipboard(textToCopy, `${game.label}게임 번호가 복사되었습니다!`);
+        }
+
+        /**
+         * 전체 5게임 번호 한 번에 복사
+         */
+        function copyAllGames() {
+            if (!currentGames.length) return;
+            const lines = currentGames.map(game => {
+                const formattedNumbers = game.numbers.map(n => String(n).padStart(2, '0')).join(', ');
+                return `${game.label} : ${formattedNumbers}`;
+            });
+            const fullText = `🍀 로또 6/45 추천 번호 (5게임)\n` + lines.join('\n');
+            copyTextToClipboard(fullText, '전체 5게임 번호가 클립보드에 복사되었습니다!');
+        }
+
+        /**
+         * 화면 하단 토스트 알림 표시
+         * @param {string} message - 표시할 메시지
+         */
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toastMessage.textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            if (toastTimeout) {
+                clearTimeout(toastTimeout);
+            }
+
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 2400);
+        }
+    </script>
+</body>
+</html>
